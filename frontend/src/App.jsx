@@ -10,7 +10,6 @@ export default function App() {
   const { address, contract, wrongNetwork, connecting, error, connect, switchToSepolia } = useWallet();
   const [tab, setTab] = useState("vote");
   const [elections, setElections] = useState([]);
-  const [owner, setOwner] = useState(null);
   const [loadError, setLoadError] = useState(null);
 
   const loadElections = useCallback(async () => {
@@ -32,10 +31,15 @@ export default function App() {
   useEffect(() => {
     if (!contract) return;
     loadElections();
-    contract.owner().then(setOwner).catch(() => setOwner(null));
   }, [contract, loadElections]);
 
-  const isOrganiser = address && owner && address.toLowerCase() === owner.toLowerCase();
+  // Anyone with a connected wallet can organise — there is no single admin account.
+  // "My elections" is just the subset this wallet happens to have created, used to
+  // scope the Register Voter dropdown so people don't try to manage elections that
+  // aren't theirs (the contract would reject it anyway, but this avoids confusion).
+  const myElections = address
+    ? elections.filter((el) => el.organiser.toLowerCase() === address.toLowerCase())
+    : [];
 
   return (
     <div className="app">
@@ -69,14 +73,12 @@ export default function App() {
             <button className={`tab ${tab === "results" ? "active" : ""}`} onClick={() => setTab("results")}>
               Results
             </button>
-            {isOrganiser && (
-              <button
-                className={`tab ${tab === "organise" ? "active" : ""}`}
-                onClick={() => setTab("organise")}
-              >
-                Organise
-              </button>
-            )}
+            <button
+              className={`tab ${tab === "organise" ? "active" : ""}`}
+              onClick={() => setTab("organise")}
+            >
+              Organise
+            </button>
           </nav>
 
           {loadError && <div className="network-warning">{loadError}</div>}
@@ -87,10 +89,10 @@ export default function App() {
 
           {tab === "results" && <ResultsDashboard contract={contract} elections={elections} />}
 
-          {tab === "organise" && isOrganiser && (
+          {tab === "organise" && (
             <>
               <CreateElection contract={contract} onCreated={loadElections} />
-              <RegisterVoter contract={contract} elections={elections} />
+              <RegisterVoter contract={contract} elections={myElections} />
             </>
           )}
         </>

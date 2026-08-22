@@ -33,10 +33,24 @@ export function RegisterVoter({ contract, elections }) {
     }
   }
 
+  if (elections.length === 0) {
+    return (
+      <div className="panel">
+        <h2>
+          Register Voter <span className="eyebrow">your elections only</span>
+        </h2>
+        <p className="small-note">
+          You haven't created any elections yet — create one above first. Only the wallet that
+          created an election can register voters for it; there is no single admin account.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="panel">
       <h2>
-        Register Voter <span className="eyebrow">organiser only</span>
+        Register Voter <span className="eyebrow">your elections only</span>
       </h2>
       <form onSubmit={handleSubmit}>
         <label htmlFor="election-select">Election</label>
@@ -79,6 +93,10 @@ export function RegisterVoter({ contract, elections }) {
           {status && <span className={`status-msg ${status.type}`}>{status.text}</span>}
         </div>
       </form>
+      <p className="small-note">
+        Only elections your connected wallet created are listed here — anyone can create an
+        election, but only its own creator can register voters for it.
+      </p>
     </div>
   );
 }

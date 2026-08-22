@@ -4,7 +4,8 @@
 
 | # | Requirement | Where it's enforced |
 |---|---|---|
-| 1 | Authorized users create elections | `onlyOwner` modifier on `createElection` |
+| 1 | Authorized users create elections | Open to any address — the caller of `createElection` automatically becomes that election's organiser. There is no single admin account; every wallet is an "authorized user" as required by the brief |
+| 1b | Only that election's organiser manages it | `onlyElectionOrganiser` modifier on `registerVoter`, checked against the specific election's stored `organiser` field, not a global owner |
 | 2 | Verified addresses vote | `onlyEligible` modifier, whitelist mapping |
 | 3 | No duplicate voting | `hasVoted` mapping, checked in `castVote` |
 | 4 | Voters can change vote before deadline | `changeVote`, guarded by `withinPeriod` |

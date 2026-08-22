@@ -6,8 +6,6 @@ pragma solidity ^0.8.24;
 ///         before the deadline), all activity is recorded immutably on-chain, and
 ///         results tally automatically. Built for DAS5003 Section 3 (Option B).
 contract Voting {
-    address public owner;
-
     struct Election {
         string title;
         string[] options;
@@ -42,13 +40,16 @@ contract Voting {
         uint256 timestamp
     );
 
-    modifier onlyOwner() {
-        require(msg.sender == owner, "Voting: caller is not the owner");
+    modifier electionExists(uint256 electionId) {
+        require(elections[electionId].exists, "Voting: election does not exist");
         _;
     }
 
-    modifier electionExists(uint256 electionId) {
-        require(elections[electionId].exists, "Voting: election does not exist");
+    modifier onlyElectionOrganiser(uint256 electionId) {
+        require(
+            msg.sender == elections[electionId].organiser,
+            "Voting: caller is not this election's organiser"
+        );
         _;
     }
 
@@ -64,11 +65,10 @@ contract Voting {
         _;
     }
 
-    constructor() {
-        owner = msg.sender;
-    }
-
-    /// @notice Create a new election. Only the contract owner (organiser role) may call this.
+    /// @notice Create a new election. Any address may call this; the caller becomes
+    ///         that election's organiser and is the only address that can register
+    ///         voters for it. This keeps the system decentralized - there is no single
+    ///         admin who gatekeeps who may run an election.
     /// @param title Election title.
     /// @param optionNames Candidate/option names (at least 2 required).
     /// @param durationSeconds How long voting stays open, starting now.
@@ -76,7 +76,7 @@ contract Voting {
         string memory title,
         string[] memory optionNames,
         uint256 durationSeconds
-    ) external onlyOwner returns (uint256 electionId) {
+    ) external returns (uint256 electionId) {
         require(optionNames.length >= 2, "Voting: need at least 2 options");
         require(durationSeconds > 0, "Voting: duration must be positive");
 
@@ -94,11 +94,12 @@ contract Voting {
         emit ElectionCreated(electionId, title, e.startTime, e.endTime, msg.sender);
     }
 
-    /// @notice Whitelist an address to vote in a given election.
+    /// @notice Whitelist an address to vote in a given election. Only that election's
+    ///         own organiser (the address that created it) may register voters for it.
     function registerVoter(uint256 electionId, address voter)
         external
-        onlyOwner
         electionExists(electionId)
+        onlyElectionOrganiser(electionId)
     {
         eligibleVoters[electionId][voter] = true;
         emit VoterRegistered(electionId, voter);

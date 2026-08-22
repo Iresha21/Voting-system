@@ -19,16 +19,27 @@ describe("Voting", function () {
   }
 
   describe("Election creation", function () {
-    it("lets the owner create an election", async function () {
-      await expect(voting.createElection("Test", ["A", "B"], 3600))
+    it("lets ANY address create an election, not just a single admin", async function () {
+      // alice, who deployed nothing and owns nothing special, can still create one
+      await expect(voting.connect(alice).createElection("Test", ["A", "B"], 3600))
         .to.emit(voting, "ElectionCreated");
       expect(await voting.electionCount()).to.equal(1);
     });
 
-    it("rejects creation from a non-owner", async function () {
-      await expect(
-        voting.connect(alice).createElection("Test", ["A", "B"], 3600)
-      ).to.be.revertedWith("Voting: caller is not the owner");
+    it("sets the caller as that election's organiser", async function () {
+      await voting.connect(bob).createElection("Test", ["A", "B"], 3600);
+      const [, , , , organiser] = await voting.getElection(0);
+      expect(organiser).to.equal(bob.address);
+    });
+
+    it("lets different addresses each run their own independent election", async function () {
+      await voting.connect(alice).createElection("Alice's Election", ["A", "B"], 3600);
+      await voting.connect(bob).createElection("Bob's Election", ["X", "Y"], 3600);
+      expect(await voting.electionCount()).to.equal(2);
+      const [titleA] = await voting.getElection(0);
+      const [titleB] = await voting.getElection(1);
+      expect(titleA).to.equal("Alice's Election");
+      expect(titleB).to.equal("Bob's Election");
     });
 
     it("rejects fewer than 2 options", async function () {
@@ -39,11 +50,19 @@ describe("Voting", function () {
   });
 
   describe("Voter registration & eligibility", function () {
-    it("only the owner can register voters", async function () {
-      const electionId = await createSampleElection();
+    it("lets the election's own organiser register voters", async function () {
+      await voting.connect(alice).createElection("Test", ["A", "B"], 3600);
+      await expect(voting.connect(alice).registerVoter(0, bob.address))
+        .to.emit(voting, "VoterRegistered")
+        .withArgs(0, bob.address);
+    });
+
+    it("blocks a DIFFERENT address (not this election's organiser) from registering voters", async function () {
+      await voting.connect(alice).createElection("Test", ["A", "B"], 3600);
+      // bob did not create this election, so bob must not be able to add voters to it
       await expect(
-        voting.connect(alice).registerVoter(electionId, bob.address)
-      ).to.be.revertedWith("Voting: caller is not the owner");
+        voting.connect(bob).registerVoter(0, carol.address)
+      ).to.be.revertedWith("Voting: caller is not this election's organiser");
     });
 
     it("blocks votes from unregistered addresses", async function () {

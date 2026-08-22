@@ -63,7 +63,7 @@ export function CreateElection({ contract, onCreated }) {
   return (
     <div className="panel">
       <h2>
-        Create Election <span className="eyebrow">organiser only</span>
+        Create Election <span className="eyebrow">open to everyone</span>
       </h2>
       <form onSubmit={handleSubmit}>
         <label htmlFor="title">Title</label>
@@ -116,8 +116,9 @@ export function CreateElection({ contract, onCreated }) {
         </div>
       </form>
       <p className="small-note">
-        Only the wallet that deployed the contract can create elections. After creating one, register
-        eligible voter addresses before they can cast a vote.
+        Any connected wallet can create an election and becomes its organiser. After creating one,
+        register eligible voter addresses under Register Voter below before they can cast a vote —
+        only you, as this election's organiser, can register voters for it.
       </p>
     </div>
   );

@@ -1,11 +1,12 @@
 // PASTE YOUR DEPLOYED CONTRACT ADDRESS BELOW (the 0x... string printed by
-// `npm run deploy:sepolia`). Everything else in this file can stay as-is —
-// the ABI matches contracts/Voting.sol exactly.
+// `npm run deploy:sepolia` AFTER you redeploy this updated contract — the
+// old deployed address from before this change will NOT have this logic,
+// since deployed contract code is immutable). Everything else in this file
+// can stay as-is — the ABI matches contracts/Voting.sol exactly.
 
-export const CONTRACT_ADDRESS = "0x3197e6F22c02262D7d3057D09d635db3fbEe6a69";
+export const CONTRACT_ADDRESS = "0xcd4B31B073ADD4939aaf8B8615045d128F78f4f8";
 
 export const CONTRACT_ABI = [
-  "function owner() view returns (address)",
   "function electionCount() view returns (uint256)",
   "function createElection(string title, string[] optionNames, uint256 durationSeconds) returns (uint256 electionId)",
   "function registerVoter(uint256 electionId, address voter)",
